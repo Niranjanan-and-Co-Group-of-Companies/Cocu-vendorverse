@@ -7,7 +7,7 @@ import { db, storage } from './firebase';
 import type { Product, ProductStatus, CustomizationSide, AllowedCustomizationType, ProductVariant } from './products';
 import type { Vendor } from './vendors-service';
 import { getVendorById } from './vendors-service';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { ref, uploadBytes, getDownloadURL, uploadString } from 'firebase/storage';
 import { getCategoryByName } from './categories-service';
 import { calculateDisplayPrice } from './pricing-service';
 import type { CommissionRule } from './commissions-service';
@@ -144,6 +144,21 @@ export async function saveProduct(
     const isNewProduct = !productData.id;
     const docRef = isNewProduct ? doc(productsCollection) : doc(productsCollection, productData.id!);
     const productId = docRef.id;
+
+    // If this is the very first product, upload a dummy file to ensure the storage bucket exists.
+    if (isNewProduct) {
+        const allProducts = await getDocs(query(productsCollection, limit(1)));
+        if (allProducts.empty) {
+            console.log("First product creation, ensuring storage bucket exists...");
+            try {
+                const bucketInitRef = ref(storage, 'internal/bucket_init.txt');
+                await uploadString(bucketInitRef, 'Bucket initialized.');
+                console.log("Storage bucket check/initialization complete.");
+            } catch (e) {
+                console.error("Could not initialize storage bucket, subsequent uploads may fail.", e);
+            }
+        }
+    }
     
     const vendor = await getVendorById(productData.vendorId!);
     const shipsFromPincode = vendor?.pickupAddresses?.[0]?.pincode || '000000';
@@ -171,7 +186,7 @@ export async function saveProduct(
 
             for (const [side, file] of Object.entries(variantImageFiles)) {
                 if (file) {
-                    const imageUrl = await uploadFile(`products/${productId}/variant_${variant.id}_${side}_${file.name}`, file);
+                    const imageUrl = await uploadFile(`${productId}/variant_${variant.id}_${side}_${file.name}`, file);
                     if (isNewProduct || !variant.customizationSides[side as CustomizationSide]?.image) {
                         variant.customizationSides[side as CustomizationSide] = {
                            ...(variant.customizationSides[side as CustomizationSide]),
@@ -187,7 +202,7 @@ export async function saveProduct(
     }
 
     const galleryImageUrls = await Promise.all(
-        galleryImageFiles.map(file => uploadFile(`products/${productId}/gallery_${Date.now()}_${file.name}`, file))
+        galleryImageFiles.map(file => uploadFile(`${productId}/gallery_${Date.now()}_${file.name}`, file))
     );
 
     finalProductData.galleryImages = [...(finalProductData.galleryImages || []), ...galleryImageUrls];
@@ -209,14 +224,16 @@ export async function saveProduct(
 export async function getAllProducts(): Promise<PlainProduct[]> {
   const snapshot = await getDocs(productsCollection);
   const products = snapshot.docs.map((doc) => ({ ...doc.data() } as Product));
-  return Promise.all(products.map(serializeProduct));
+  const serializedProducts = await Promise.all(products.map(serializeProduct));
+  return serializedProducts;
 }
 
 export async function getProductsByVendor(vendorId: string): Promise<PlainProduct[]> {
     const q = query(productsCollection, where('vendorId', '==', vendorId));
     const snapshot = await getDocs(q);
     const products = snapshot.docs.map(doc => doc.data() as Product);
-    return Promise.all(products.map(serializeProduct));
+    const serializedProducts = await Promise.all(products.map(serializeProduct));
+    return serializedProducts;
 }
 
 export async function getProductById(id: string): Promise<PlainProduct | null> {
@@ -295,3 +312,4 @@ export async function approveProduct(productId: string) {
 export async function declineProduct(productId: string) {
     await updateProductStatus(String(productId), 'Declined');
 }
+

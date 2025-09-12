@@ -50,7 +50,8 @@ cat > cors-config.json << EOL
 EOL
 
 # Step 5: Apply the CORS configuration to the default storage bucket
-BUCKET_NAME="gs://${PROJECT_ID}.appspot.com"
+# Use the correct bucket name format for new Firebase projects
+BUCKET_NAME="gs://${PROJECT_ID}.firebasestorage.app"
 echo "Applying CORS configuration to bucket: $BUCKET_NAME"
 gcloud storage buckets update $BUCKET_NAME --cors-file=./cors-config.json
 

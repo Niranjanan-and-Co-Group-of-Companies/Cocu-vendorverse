@@ -2,7 +2,22 @@
 # This script configures Firebase Storage CORS settings to allow uploads
 # from the Firebase Studio development environment.
 
-# Step 1: Create the CORS configuration file
+# Step 1: Get the Project ID from gcloud config (more reliable method)
+PROJECT_ID=$(gcloud config get-value project)
+if [ -z "$PROJECT_ID" ]; then
+  echo "Error: Could not determine Firebase Project ID using 'gcloud config get-value project'."
+  echo "Please ensure you are authenticated with gcloud and have a project configured."
+  exit 1
+fi
+echo "Firebase Project ID: $PROJECT_ID"
+
+# Step 2: Enable the Firebase Storage API for the project.
+# This is an idempotent operation and ensures the default bucket is created/available.
+echo "Enabling Firebase Storage API (firebasestorage.googleapis.com)..."
+gcloud services enable firebasestorage.googleapis.com --project=$PROJECT_ID
+echo "API enabled."
+
+# Step 3: Create the CORS configuration file
 cat > cors-config.json << EOL
 [
   {
@@ -30,22 +45,12 @@ cat > cors-config.json << EOL
 ]
 EOL
 
-# Step 2: Get the Project ID from gcloud config (more reliable method)
-PROJECT_ID=$(gcloud config get-value project)
-if [ -z "$PROJECT_ID" ]; then
-  echo "Error: Could not determine Firebase Project ID using 'gcloud config get-value project'."
-  echo "Please ensure you are authenticated with gcloud and have a project configured."
-  rm cors-config.json
-  exit 1
-fi
-echo "Firebase Project ID: $PROJECT_ID"
-
-# Step 3: Apply the CORS configuration to the default storage bucket
+# Step 4: Apply the CORS configuration to the default storage bucket
 BUCKET_NAME="gs://${PROJECT_ID}.appspot.com"
 echo "Applying CORS configuration to bucket: $BUCKET_NAME"
 gcloud storage buckets update $BUCKET_NAME --cors-file=./cors-config.json
 
-# Step 4: Clean up the configuration file
+# Step 5: Clean up the configuration file
 rm cors-config.json
 
 echo "CORS configuration applied successfully."

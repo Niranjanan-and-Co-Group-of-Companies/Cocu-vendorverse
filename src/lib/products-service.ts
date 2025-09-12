@@ -139,21 +139,6 @@ export async function saveProduct(
     const isNewProduct = !productData.id;
     const docRef = isNewProduct ? doc(productsCollection) : doc(productsCollection, productData.id!);
     const productId = docRef.id;
-
-    // If this is the very first product, upload a dummy file to ensure the storage bucket exists.
-    if (isNewProduct) {
-        const allProducts = await getDocs(query(productsCollection, limit(1)));
-        if (allProducts.empty) {
-            console.log("First product creation, ensuring storage bucket exists...");
-            try {
-                const bucketInitRef = ref(storage, 'internal/bucket_init.txt');
-                await uploadString(bucketInitRef, 'Bucket initialized.');
-                console.log("Storage bucket check/initialization complete.");
-            } catch (e) {
-                console.error("Could not initialize storage bucket, subsequent uploads may fail.", e);
-            }
-        }
-    }
     
     const vendor = await getVendorById(productData.vendorId!);
     const shipsFromPincode = vendor?.pickupAddresses?.[0]?.pincode || '000000';

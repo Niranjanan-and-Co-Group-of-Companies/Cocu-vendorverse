@@ -41,7 +41,6 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { VendorNotificationDropdown } from '@/components/layout/vendor-notification-dropdown';
 import { TermsUpdateDialog } from '@/components/common/terms-update-dialog';
-import { onVendorConversationsUpdate } from '@/lib/vendor/messages-service';
 
 const VENDOR_ID = "vendor003";
 
@@ -68,13 +67,9 @@ function CorporateVendorSidebar() {
     const [totalUnreadMessages, setTotalUnreadMessages] = React.useState(0);
 
     React.useEffect(() => {
-        const unsubscribe = onVendorConversationsUpdate(VENDOR_ID, (conversations) => {
-            const corporateConversations = conversations.filter(c => c.type === 'Corporate');
-            const totalUnread = corporateConversations.reduce((sum, conv) => sum + conv.unreadCount, 0);
-            setTotalUnreadMessages(totalUnread);
-        });
-
-        return () => unsubscribe();
+        // This functionality is temporarily disabled.
+        // A real implementation would listen to a messages service.
+        setTotalUnreadMessages(0);
     }, []);
 
     const isActive = (path: string) => {

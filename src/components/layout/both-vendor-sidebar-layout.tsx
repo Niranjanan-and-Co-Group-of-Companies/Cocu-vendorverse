@@ -41,7 +41,6 @@ import React from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { VendorNotificationDropdown } from '@/components/layout/vendor-notification-dropdown';
-import { onVendorConversationsUpdate } from '@/lib/vendor/messages-service';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { TermsUpdateDialog } from '@/components/common/terms-update-dialog';
 
@@ -162,6 +161,14 @@ function BothVendorSidebar() {
                             <Link href="/vendor/both/quotes"><FileText /><span>Quotes</span></Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
+
+                     <SidebarMenuItem>
+                        <PlatformSwitcher path="analytics">
+                            <SidebarMenuButton isActive={isActive('/vendor/both/analytics')} tooltip={{ children: 'Analytics' }}>
+                                <LineChart /><span>Analytics</span>
+                            </SidebarMenuButton>
+                        </PlatformSwitcher>
+                    </SidebarMenuItem>
                     
                      <SidebarMenuItem>
                         <SidebarMenuButton asChild isActive={isActive('/vendor/both/support')} tooltip={{ children: 'Support' }}>
@@ -179,7 +186,7 @@ function BothVendorSidebar() {
               <SidebarFooter>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton asChild tooltip={{ children: 'View Main Site' }}><Link href="/vendor/both/dashboard"><Home /><span>View Main Site</span></Link></SidebarMenuButton>
+                        <SidebarMenuButton asChild tooltip={{ children: 'View Main Site' }}><Link href="/"><Home /><span>View Main Site</span></Link></SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild tooltip={{ children: 'Log Out' }}><Link href="/login"><LogOut /><span>Log Out</span></Link></SidebarMenuButton>

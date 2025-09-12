@@ -25,15 +25,10 @@ export async function serializeProduct(product: Product): Promise<PlainProduct> 
 
   if (product.createdAt && typeof (product.createdAt as any).toDate === 'function') {
     plainProduct.createdAt = (product.createdAt as any).toDate().toISOString();
-  } else if (product.createdAt) {
-    // It might already be a string or a Date object
-    plainProduct.createdAt = new Date(product.createdAt).toISOString();
   }
 
   if (product.updatedAt && typeof (product.updatedAt as any).toDate === 'function') {
     plainProduct.updatedAt = (product.updatedAt as any).toDate().toISOString();
-  } else if (product.updatedAt) {
-    plainProduct.updatedAt = new Date(product.updatedAt).toISOString();
   }
   
   if (product.variants) {
@@ -166,13 +161,13 @@ export async function saveProduct(
     const categorySlug = productData.category ? productData.category.toLowerCase().replace(/ & /g, '-').replace(/\s+/g, '-') : '';
 
     // With the new model, the base customer-facing price IS the Vendor SP.
-    const price = productData.vendorSP || 0;
+    const price = productData.price ? parseFloat(productData.price) : 0;
     
     const finalProductData = { 
         ...productData, 
         id: productId, 
         price: price.toFixed(2), // Set price directly from vendorSP
-        vendorSP: productData.vendorSP || 0,
+        vendorSP: price,
         name_lowercase: productData.name?.toLowerCase(),
         shipsFromPincode,
         categorySlug,
@@ -312,4 +307,3 @@ export async function approveProduct(productId: string) {
 export async function declineProduct(productId: string) {
     await updateProductStatus(String(productId), 'Declined');
 }
-

@@ -17,7 +17,11 @@ echo "Enabling Firebase Storage API (firebasestorage.googleapis.com)..."
 gcloud services enable firebasestorage.googleapis.com --project=$PROJECT_ID
 echo "API enabled."
 
-# Step 3: Create the CORS configuration file
+# Step 3: Wait for a few seconds to allow the bucket to be provisioned.
+echo "Waiting 10 seconds for bucket provisioning..."
+sleep 10
+
+# Step 4: Create the CORS configuration file
 cat > cors-config.json << EOL
 [
   {
@@ -45,12 +49,12 @@ cat > cors-config.json << EOL
 ]
 EOL
 
-# Step 4: Apply the CORS configuration to the default storage bucket
+# Step 5: Apply the CORS configuration to the default storage bucket
 BUCKET_NAME="gs://${PROJECT_ID}.appspot.com"
 echo "Applying CORS configuration to bucket: $BUCKET_NAME"
 gcloud storage buckets update $BUCKET_NAME --cors-file=./cors-config.json
 
-# Step 5: Clean up the configuration file
+# Step 6: Clean up the configuration file
 rm cors-config.json
 
 echo "CORS configuration applied successfully."

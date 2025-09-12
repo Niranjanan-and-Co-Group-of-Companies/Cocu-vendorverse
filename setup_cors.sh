@@ -30,10 +30,12 @@ cat > cors-config.json << EOL
 ]
 EOL
 
-# Step 2: Get the Project ID from Firebase
-PROJECT_ID=$(firebase projects:list | grep '(current)' | awk '{print $3}')
+# Step 2: Get the Project ID from gcloud config (more reliable method)
+PROJECT_ID=$(gcloud config get-value project)
 if [ -z "$PROJECT_ID" ]; then
-  echo "Error: Could not determine Firebase Project ID."
+  echo "Error: Could not determine Firebase Project ID using 'gcloud config get-value project'."
+  echo "Please ensure you are authenticated with gcloud and have a project configured."
+  rm cors-config.json
   exit 1
 fi
 echo "Firebase Project ID: $PROJECT_ID"

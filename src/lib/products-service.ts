@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { collection, getDocs, writeBatch, doc, getDoc, query, where, limit, updateDoc, setDoc, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -22,12 +23,17 @@ export type PlainProduct = Omit<Product, 'createdAt' | 'updatedAt'> & {
 export async function serializeProduct(product: Product): Promise<PlainProduct> {
   const plainProduct = { ...product } as any;
 
-  if (product.createdAt && typeof product.createdAt.toDate === 'function') {
-    plainProduct.createdAt = product.createdAt.toDate().toISOString();
+  if (product.createdAt && typeof (product.createdAt as any).toDate === 'function') {
+    plainProduct.createdAt = (product.createdAt as any).toDate().toISOString();
+  } else if (product.createdAt) {
+    // It might already be a string or a Date object
+    plainProduct.createdAt = new Date(product.createdAt).toISOString();
   }
 
-  if (product.updatedAt && typeof product.updatedAt.toDate === 'function') {
-    plainProduct.updatedAt = product.updatedAt.toDate().toISOString();
+  if (product.updatedAt && typeof (product.updatedAt as any).toDate === 'function') {
+    plainProduct.updatedAt = (product.updatedAt as any).toDate().toISOString();
+  } else if (product.updatedAt) {
+    plainProduct.updatedAt = new Date(product.updatedAt).toISOString();
   }
   
   if (product.variants) {
@@ -217,7 +223,8 @@ export async function getProductById(id: string): Promise<PlainProduct | null> {
     const docRef = doc(db, 'products', id);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-        return serializeProduct(docSnap.data() as Product);
+        const product = docSnap.data() as Product;
+        return await serializeProduct(product);
     }
     return null;
 }
@@ -243,12 +250,13 @@ export async function getRelatedProducts(type: 'category' | 'vendor', value?: st
     }
 
     const snapshot = await getDocs(q);
-    const products = snapshot.docs
+    const productPromises = snapshot.docs
         .map(doc => doc.data() as Product)
         .filter(p => String(p.id) !== currentProductId)
-        .slice(0, 4);
+        .slice(0, 4)
+        .map(p => serializeProduct(p));
     
-    return Promise.all(products.map(serializeProduct));
+    return Promise.all(productPromises);
 }
 
 
